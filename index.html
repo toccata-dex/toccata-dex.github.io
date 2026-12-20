@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toccata: Scaling Dexterous Hand–Object Tracking with Physics Simulation Gradients</title>
+<meta name="description" content="Toccata learns one dexterous hand–object tracking policy through physics simulation gradients, from a learned world model (Toccata-WM) or a differentiable simulator (Toccata-Sim), with up to 28× less compute than reinforcement learning.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Toccata: Scaling Dexterous Hand–Object Tracking with Physics Simulation Gradients">
+<meta property="og:description" content="One dexterous tracking policy learned through physics simulation gradients: up to 28× less compute than reinforcement learning, 72× faster fine-tuning.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b3a8c'/%3E%3Cpath d='M9 9h14v3.4h-5.2V24h-3.6V12.4H9z' fill='white'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/lato-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/lato-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/greatvibes-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+
+<nav class="dx-localnav" aria-label="Toccata sections">
+  <div class="dx-localnav-inner">
+    <a class="dx-localnav-name" href="#main">Toccata</a>
+    <ul class="dx-localnav-links">
+      <li><a href="#method">Method</a></li>
+      <li><a href="#results">Results</a></li>
+      <li><a href="#real-robot">Real robot</a></li>
+    </ul>
+    <button type="button" class="dx-navpause" aria-label="Pause all motion">
+      <svg class="dx-icon-pause" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M7 5h3.2v14H7zM13.8 5H17v14h-3.2z"/></svg>
+      <svg class="dx-icon-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+    </button>
+  </div>
+</nav>
+
+<div class="site-shell">
+<main id="main" tabindex="-1">
+<article class="dx-page">
+
+  <!-- ============================================================ title -->
+  <header class="dx-title">
+    <h1>Toccata</h1>
+    <p class="dx-subtitle">Scaling Dexterous Hand–Object Tracking with Physics Simulation Gradients</p>
+    <p class="dx-authors">
+      <span class="dx-author-group">
+        <span class="dx-author">Tianhao Zang<sup>1*</sup></span>
+        <span class="dx-author">Pengfei Zhou<sup>2,3*</sup></span>
+        <span class="dx-author">Hanyu Zhou<sup>2</sup></span>
+        <span class="dx-author">Haidong Huang<sup>4</sup></span>
+        <span class="dx-author">Haoyuan Chen<sup>3</sup></span>
+      </span>
+      <span class="dx-author-group">
+        <span class="dx-author">Hexin Wang<sup>3</sup></span>
+        <span class="dx-author">Shixuan Chen<sup>4</sup></span>
+        <span class="dx-author">Chengtai Li<sup>4</sup></span>
+        <span class="dx-author">Wei Zhang<sup>4</sup></span>
+      </span>
+    </p>
+    <p class="dx-affiliation">
+      <span><sup>1</sup>University of Maryland</span>
+      <span><sup>2</sup>National University of Singapore</span>
+      <span><sup>3</sup>InfRec</span>
+      <span><sup>4</sup>Eastern Institute of Technology, Ningbo</span>
+    </p>
+    <p class="dx-author-note">*Equal contribution</p>
+    <ul class="dx-links" aria-label="Project links">
+      <li><a class="dx-pill dx-pill-primary" href="#video">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+        Overview video</a></li>
+      <li><span class="project-chip is-soon">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
+        Paper <span class="project-chip-soon">· soon</span></span></li>
+      <li><span class="project-chip is-soon">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>
+        Code <span class="project-chip-soon">· soon</span></span></li>
+    </ul>
+  </header>
+
+  <!-- ============================================================ hero -->
+  <div class="dx-media dx-hero">
+    <div class="dx-teaser-hands" role="group" aria-label="Teaser footage">
+      <button type="button" aria-pressed="true"
+        data-src="assets/media/hero_sim.mp4" data-poster="assets/media/hero_sim.jpg"
+        data-label="Eight rollouts of one Toccata-WM policy tracking OakInk2 references with the Wuji hand in simulation."
+        data-note="One Toccata-WM policy, trained on all 1,425 training trajectories, tracking OakInk2 references in simulation.">Simulation</button>
+      <button type="button" aria-pressed="false"
+        data-src="assets/media/hero_real.mp4" data-poster="assets/media/hero_real.jpg"
+        data-label="Eight Toccata rollouts replayed on a Wuji Hand 1 mounted on a KUKA LBR iiwa arm."
+        data-note="Toccata rollouts replayed open-loop on a Wuji Hand 1 mounted on a KUKA LBR iiwa, without real-world fine-tuning.">Real robot</button>
+    </div>
+    <div class="dx-clip" data-play-unit style="--clip-aspect: 1600 / 796">
+      <video muted playsinline loop preload="none" poster="assets/media/hero_sim.jpg" width="1600" height="796"
+        aria-label="Eight rollouts of one Toccata-WM policy tracking OakInk2 references with the Wuji hand in simulation."
+        src="assets/media/hero_sim.mp4"></video>
+    </div>
+    <p class="dx-note">One <span class="dx-nobr">Toccata-WM</span> policy, trained on all 1,425 training trajectories, tracking OakInk2 references in simulation.</p>
+  </div>
+
+  <!-- ============================================================ abstract -->
+  <section class="dx-section dx-abstract" aria-labelledby="abstract-heading">
+    <div class="dx-text" data-reveal>
+      <h2 id="abstract-heading" class="dx-label">Abstract</h2>
+      <p class="dx-prose">Learning robot dexterity from human hand–object interaction remains a central challenge. Physics-based tracking makes human demonstrations executable, yet most trackers rely on reinforcement learning, whose compute grows with data, while exact simulator gradients vanish or explode at contact. We introduce Toccata, a generalist dexterous hand–object tracking policy learned through physics simulation gradients from a learned world model (<span class="dx-nobr">Toccata-WM</span>) or a differentiable simulator (<span class="dx-nobr">Toccata-Sim</span>). Rollouts start from states along the reference, so the hand needs no gradient before touch; through contact, a learned world model smooths gradients and a differentiable simulator clips their extremes. We further introduce a phase-resolved gradient diagnostic and a randomized-dynamics evaluation on 1,944 trajectories. Experiments show world-model gradients aligned with the simulator in every contact phase; both variants exceed PPO’s success at a fraction of its compute, and <span class="dx-nobr">Toccata-WM</span> does so with up to 28× less compute, fine-tunes 72× faster and generalizes zero-shot better with more data.</p>
+    </div>
+  </section>
+
+  <!-- ============================================================ overview video -->
+  <section id="video" class="dx-section dx-media dx-overview" aria-labelledby="video-title" data-reveal="media">
+    <h2 id="video-title" class="dx-heading">Toccata in <span class="dx-key">six minutes</span></h2>
+    <video controls playsinline preload="none" poster="assets/media/toccata_overview.jpg" width="1920" height="1080"
+      aria-label="Narrated overview of Toccata: the problem, the method and the results in simulation and on a real robot hand.">
+      <source src="assets/media/toccata_overview.mp4" type="video/mp4">
+    </video>
+    <p class="dx-note">A narrated overview of the problem, the method and the results. Sound on.</p>
+  </section>
+
+  <!-- ============================================================ problem -->
+  <section id="problem" class="dx-section" aria-labelledby="problem-heading">
+    <header class="dx-text" data-reveal>
+      <p class="dx-eyebrow" style="text-align:center">Problem</p>
+      <h2 id="problem-heading" class="dx-heading">From human demonstrations to <span class="dx-key">physically executable</span> motion</h2>
+      <p class="dx-prose dx-prose-lead">Retargeted to a robot hand, a human demonstration is only kinematic: it ignores forces, lets fingers pass through the object and leaves the object floating. A tracking policy has to reproduce the reference in physics simulation, where every contact must hold.</p>
+    </header>
+    <div class="dx-media" data-reveal="media">
+      <div class="dx-cols" style="--cols: 3" aria-hidden="true">
+        <span>Human demonstration</span><span>Kinematic retargeting</span><span>Toccata in simulation</span>
+      </div>
+      <div class="dx-clip" data-play-unit style="--clip-aspect: 1592 / 1056">
+        <video muted playsinline loop preload="none" poster="assets/media/compare.jpg" width="1592" height="1056" src="assets/media/compare.mp4"
+          aria-label="Two OakInk2 demonstrations: the recorded human hand, the reference retargeted to the Wuji hand, and the Toccata-WM rollout in simulation."></video>
+      </div>
+      <p class="dx-note">Two OakInk2 trajectories. Left, the recorded human hand; middle, the reference retargeted to the Wuji hand; right, a <span class="dx-nobr">Toccata-WM</span> rollout in MuJoCo.</p>
+    </div>
+  </section>
+
+  <!-- ============================================================ method -->
+  <section id="method" class="dx-part" aria-labelledby="method-overview">
+    <header class="dx-part-head" data-reveal>
+      <p class="dx-eyebrow">Method</p>
+      <h2 id="method-overview" class="dx-heading">Learning through <span class="dx-key">physics simulation gradients</span></h2>
+    </header>
+    <div class="dx-part-body">
+      <div class="dx-text" data-reveal>
+        <p class="dx-prose dx-prose-lead">Instead of estimating the policy gradient from sampled returns, Toccata backpropagates the tracking return through differentiable dynamics: a learned world model in <span class="dx-nobr">Toccata-WM</span>, or the simulator itself in <span class="dx-nobr">Toccata-Sim</span>.</p>
+      </div>
+      <div class="dx-media dx-figure" data-reveal="media">
+        <img src="assets/media/framework.png" width="2358" height="1099" loading="lazy"
+          alt="Toccata training loop: (1) collect data in the simulator, (2) fit the world model, (3) improve the policy through the world model (Toccata-WM), or (4) improve the policy through the differentiable simulator with per-sample clipping and action targets (Toccata-Sim).">
+        <p class="dx-note">Training loop. <span class="dx-nobr">Toccata-WM</span> runs (1)&nbsp;→&nbsp;(2)&nbsp;→&nbsp;(3) and backpropagates through the frozen world model; <span class="dx-nobr">Toccata-Sim</span> runs (1)&nbsp;→&nbsp;(4) and backpropagates through the differentiable simulator.</p>
+      </div>
+    </div>
+
+    <section class="dx-screen" aria-labelledby="method-starts">
+      <h3 id="method-starts" class="dx-heading dx-heading-has-sub">No gradient <span class="dx-key">before touch</span></h3>
+      <p class="dx-subheading">Rollouts start from settled states along the reference</p>
+      <div class="dx-media">
+        <div class="dx-clip" data-play-unit style="--clip-aspect: 1600 / 556">
+          <video muted playsinline loop preload="none" poster="assets/media/starts.jpg" width="1600" height="556" src="assets/media/starts.mp4"
+            aria-label="A hand away from the object receives zero gradient; rollouts instead start from settled states along the reference."></video>
+        </div>
+        <p class="dx-note">A hand that has not touched the object receives no gradient. Starting short rollouts along the reference puts the fingers near their contacts from the first step.</p>
+      </div>
+    </section>
+
+    <section class="dx-screen" aria-labelledby="method-wm">
+      <h3 id="method-wm" class="dx-heading dx-heading-has-sub"><span class="dx-nobr">Toccata-WM</span>: <span class="dx-key">smoothed</span> gradients</h3>
+      <p class="dx-subheading">An object-conditioned contact-wrench world model</p>
+      <div class="dx-media">
+        <div class="dx-clip" data-play-unit style="--clip-aspect: 1600 / 540">
+          <video muted playsinline loop preload="none" poster="assets/media/wm.jpg" width="1600" height="540" src="assets/media/wm.mp4"
+            aria-label="The world model predicts the contact wrench on the object from a basis-point shape code; its gradients agree with smoothed simulator gradients in every contact phase."></video>
+        </div>
+        <p class="dx-note">The world model predicts the contact wrench on the object from a basis-point shape code, while gravity and rigid-body motion are integrated analytically. Its gradients agree with smoothed simulator gradients in every contact phase.</p>
+      </div>
+    </section>
+
+    <section class="dx-screen" aria-labelledby="method-sim">
+      <h3 id="method-sim" class="dx-heading dx-heading-has-sub"><span class="dx-nobr">Toccata-Sim</span>: <span class="dx-key">bounded</span> exact gradients</h3>
+      <p class="dx-subheading">Per-sample clipping and gradient-improved action targets</p>
+      <div class="dx-media">
+        <div class="dx-clip" data-play-unit style="--clip-aspect: 1600 / 416">
+          <video muted playsinline loop preload="none" poster="assets/media/sim.jpg" width="1600" height="416" src="assets/media/sim.mp4"
+            aria-label="Toccata-Sim clips each sample's action gradient relative to the batch median and regresses the policy onto gradient-improved action targets."></video>
+        </div>
+        <p class="dx-note">Exact gradients through contact switches are heavy-tailed. Each sample’s action gradient is clipped to at most three times the batch median norm, and the policy regresses onto action targets improved by the clipped gradient.</p>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============================================================ results -->
+  <section id="results" class="dx-part" aria-labelledby="results-hard50">
+    <header class="dx-part-head" data-reveal>
+      <p class="dx-eyebrow">Results</p>
+      <h2 id="results-hard50" class="dx-heading">Higher success at a <span class="dx-key">fraction of the compute</span></h2>
+    </header>
+    <div class="dx-part-body">
+      <div class="dx-text" data-reveal>
+        <p class="dx-prose dx-prose-lead">On Hard-50, the 50 bimanual trajectories with the largest object motion, <span class="dx-nobr">Toccata-WM</span> reaches the highest success, and <span class="dx-nobr">Toccata-Sim</span> exceeds PPO with the lowest object errors at the lowest compute.</p>
+      </div>
+      <div class="dx-media" data-reveal="media">
+        <div class="dx-clip" data-play-unit style="--clip-aspect: 1600 / 734">
+          <video muted playsinline loop preload="none" poster="assets/media/hard50.jpg" width="1600" height="734" src="assets/media/hard50.mp4"
+            aria-label="Hard-50 success rates and training compute: PPO 46.4%, DexMimic 43.0%, SuperMimic 11.9%, Toccata-WM 52.1%, Toccata-Sim 47.6%."></video>
+        </div>
+        <p class="dx-note">Success rate and training compute on Hard-50, every method on one GPU. Right: <span class="dx-nobr">Toccata-WM</span> rollouts.</p>
+      </div>
+    </div>
+
+    <section class="dx-screen" aria-labelledby="results-efficiency">
+      <h3 id="results-efficiency" class="dx-heading dx-heading-has-sub">Up to <span class="dx-key">28× less compute</span></h3>
+      <p class="dx-subheading">and 72× faster fine-tuning to unseen trajectories</p>
+      <div class="dx-media">
+        <div class="dx-clip" data-play-unit style="--clip-aspect: 1600 / 580">
+          <video muted playsinline loop preload="none" poster="assets/media/efficiency.jpg" width="1600" height="580" src="assets/media/efficiency.mp4"
+            aria-label="Success rate against GPU-hours: Toccata-WM reaches DexMimic's final success with 28 times less compute when training on 20 trajectories and 72 times less when fine-tuning."></video>
+        </div>
+        <p class="dx-note">Success against training compute on 20 training trajectories (left) and when fine-tuning to 20 unseen trajectories (right). Arrows mark where <span class="dx-nobr">Toccata-WM</span> first reaches DexMimic’s final success.</p>
+      </div>
+    </section>
+
+    <section class="dx-screen" aria-labelledby="results-objects">
+      <h3 id="results-objects" class="dx-heading">One policy, <span class="dx-key">1,425 trajectories</span></h3>
+      <div class="dx-media dx-carousel">
+        <div class="dx-carousel-frame">
+          <div class="dx-carousel-track" tabindex="0" role="region" aria-label="Simulated rollouts, scroll horizontally">
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="assets/media/sim_hot3d_000010_909b92c32e.jpg" src="assets/media/sim_hot3d_000010_909b92c32e.mp4" width="600" height="600" aria-label="Toccata-WM rollout with a soup can."></video></div><figcaption>Soup can<small>HOT3D</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="assets/media/sim_oakink2_O02_0010_00003_3c381319f3.jpg" src="assets/media/sim_oakink2_O02_0010_00003_3c381319f3.mp4" width="600" height="600" aria-label="Toccata-WM rollout with a mug."></video></div><figcaption>Mug<small>OakInk2</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="assets/media/sim_hot3d_000027_0be52124a0.jpg" src="assets/media/sim_hot3d_000027_0be52124a0.mp4" width="600" height="600" aria-label="Toccata-WM rollout with a toy dinosaur."></video></div><figcaption>Dinosaur<small>HOT3D</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="assets/media/sim_oakink2_O02_0011_00003_0cf82e627d.jpg" src="assets/media/sim_oakink2_O02_0011_00003_0cf82e627d.mp4" width="600" height="600" aria-label="Toccata-WM rollout with a beaker."></video></div><figcaption>Beaker<small>OakInk2</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="assets/media/sim_hot3d_000015_a7ba86b8e5.jpg" src="assets/media/sim_hot3d_000015_a7ba86b8e5.mp4" width="600" height="600" aria-label="Toccata-WM rollout with a ranch bottle."></video></div><figcaption>Ranch bottle<small>HOT3D</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="assets/media/sim_oakink2_O02_0044_00001_ed5d8de107.jpg" src="assets/media/sim_oakink2_O02_0044_00001_ed5d8de107.mp4" width="600" height="600" aria-label="Toccata-WM rollout with a wooden box."></video></div><figcaption>Wooden box<small>OakInk2</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="assets/media/sim_hot3d_000024_a4a7e89645.jpg" src="assets/media/sim_hot3d_000024_a4a7e89645.mp4" width="600" height="600" aria-label="Toccata-WM rollout with a phone."></video></div><figcaption>Phone<small>HOT3D</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="assets/media/sim_oakink2_S10021_40c0cc65a6.jpg" src="assets/media/sim_oakink2_S10021_40c0cc65a6.mp4" width="600" height="600" aria-label="Toccata-WM rollout with a cup."></video></div><figcaption>Cup<small>OakInk2</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="assets/media/sim_hot3d_000016_d46b066329.jpg" src="assets/media/sim_hot3d_000016_d46b066329.mp4" width="600" height="600" aria-label="Toccata-WM rollout with a pitcher."></video></div><figcaption>Pitcher<small>HOT3D</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="assets/media/sim_hot3d_000014_a299657aaf.jpg" src="assets/media/sim_hot3d_000014_a299657aaf.mp4" width="600" height="600" aria-label="Toccata-WM rollout with a bottle."></video></div><figcaption>Bottle<small>HOT3D</small></figcaption></figure>
+          </div>
+        </div>
+        <div class="dx-carousel-nav">
+          <button type="button" class="dx-carousel-button" aria-label="Previous rollouts"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+          <button type="button" class="dx-carousel-button" aria-label="Next rollouts"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+        </div>
+        <p class="dx-note">A single <span class="dx-nobr">Toccata-WM</span> policy, trained on all 1,425 training trajectories from OakInk2 and HOT3D, tracking ten of them.</p>
+      </div>
+    </section>
+
+    <section class="dx-screen" aria-labelledby="results-scale">
+      <h3 id="results-scale" class="dx-heading dx-heading-has-sub">Zero-shot success <span class="dx-key">grows with data</span></h3>
+      <p class="dx-subheading">on unseen trajectories and unseen objects</p>
+      <div class="dx-media">
+        <div class="dx-clip" data-play-unit style="--clip-aspect: 1600 / 708">
+          <video muted playsinline loop preload="none" poster="assets/media/wall.jpg" width="1600" height="708" src="assets/media/wall.mp4"
+            aria-label="A wall of Toccata-WM rollouts and the zero-shot success on unseen trajectories (L2) and unseen objects (L3), rising from 20 to 1,425 training trajectories."></video>
+        </div>
+        <p class="dx-note"><span class="dx-nobr">Toccata-WM</span>’s zero-shot success on unseen trajectories of training objects (L2) and on 20 held-out objects (L3) rises steadily from 20 to 1,425 training trajectories.</p>
+      </div>
+    </section>
+
+    <section class="dx-screen" aria-labelledby="results-hands">
+      <h3 id="results-hands" class="dx-heading">Across <span class="dx-key">four dexterous hands</span></h3>
+      <div class="dx-media">
+        <div class="dx-clip" data-play-unit style="--clip-aspect: 1600 / 710">
+          <video muted playsinline loop preload="none" poster="assets/media/hands.jpg" width="1600" height="710" src="assets/media/hands.mp4"
+            aria-label="Success rates on the Wuji, Inspire, Shadow and Allegro hands for DexMimic, Toccata-WM and Toccata-Sim."></video>
+        </div>
+        <p class="dx-note">One policy per hand on 19 common trajectories. Both Toccata variants exceed DexMimic on every hand at a fraction of its compute.</p>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============================================================ real robot -->
+  <section id="real-robot" class="dx-part dx-part-band" aria-labelledby="real-heading">
+    <header class="dx-part-head" data-reveal>
+      <p class="dx-eyebrow">Real robot</p>
+      <h2 id="real-heading" class="dx-heading">From simulation to a <span class="dx-key">real Wuji Hand&nbsp;1</span></h2>
+    </header>
+    <div class="dx-part-body">
+      <div class="dx-text" data-reveal>
+        <p class="dx-prose dx-prose-lead">Toccata’s rollouts, computed in simulation under randomized physics, are replayed open-loop on a 20-DoF Wuji Hand&nbsp;1 mounted on a 7-DoF KUKA LBR iiwa, without real-world fine-tuning. Ten trajectories, three executions each: all 30 complete the motion without dropping the object.</p>
+      </div>
+      <div class="dx-media dx-carousel" data-reveal="media" style="margin-top: var(--dx-text-media)">
+        <div class="dx-carousel-frame">
+          <div class="dx-carousel-track" tabindex="0" role="region" aria-label="Real-robot executions, scroll horizontally">
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="assets/media/real_t1_h22.jpg" src="assets/media/real_t1_h22.mp4" width="600" height="600" aria-label="The robot hand lifts a dumbbell."></video></div><figcaption>Lift dumbbell<small><span class="dx-nobr">Toccata-WM</span> · HOT3D</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="assets/media/real_t2_h16.jpg" src="assets/media/real_t2_h16.mp4" width="600" height="600" aria-label="The robot hand tilts a vase."></video></div><figcaption>Tilt vase<small><span class="dx-nobr">Toccata-WM</span> · HOT3D</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="assets/media/real_t3_h10.jpg" src="assets/media/real_t3_h10.mp4" width="600" height="600" aria-label="The robot hand rotates a soup can."></video></div><figcaption>Rotate soup can<small><span class="dx-nobr">Toccata-WM</span> · HOT3D</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="assets/media/real_t4_h15.jpg" src="assets/media/real_t4_h15.mp4" width="600" height="600" aria-label="The robot hand places a ranch bottle."></video></div><figcaption>Place ranch bottle<small><span class="dx-nobr">Toccata-Sim</span> · HOT3D</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="assets/media/real_t5_h14.jpg" src="assets/media/real_t5_h14.mp4" width="600" height="600" aria-label="The robot hand turns a BBQ sauce bottle."></video></div><figcaption>Turn BBQ bottle<small><span class="dx-nobr">Toccata-Sim</span> · HOT3D</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="assets/media/real_beaker_220b.jpg" src="assets/media/real_beaker_220b.mp4" width="600" height="600" aria-label="The robot hand picks up a beaker."></video></div><figcaption>Pick up beaker<small><span class="dx-nobr">Toccata-Sim</span> · OakInk2</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="assets/media/real_donut_76f3.jpg" src="assets/media/real_donut_76f3.mp4" width="600" height="600" aria-label="The robot hand lifts a donut."></video></div><figcaption>Lift donut<small><span class="dx-nobr">Toccata-Sim</span> · OakInk2</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="assets/media/real_donut_e349.jpg" src="assets/media/real_donut_e349.mp4" width="600" height="600" aria-label="The robot hand tilts a donut onto its edge."></video></div><figcaption>Tilt donut<small><span class="dx-nobr">Toccata-Sim</span> · OakInk2</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="assets/media/real_lamp_0547r25.jpg" src="assets/media/real_lamp_0547r25.mp4" width="600" height="600" aria-label="The robot hand lifts a lamp from a stand."></video></div><figcaption>Lift lamp<small><span class="dx-nobr">Toccata-Sim</span> · OakInk2</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="assets/media/real_L1_a8cb.jpg" src="assets/media/real_L1_a8cb.mp4" width="600" height="600" aria-label="The robot hand picks up a box from the table and turns it."></video></div><figcaption>Lift and turn box<small><span class="dx-nobr">Toccata-Sim</span> · OakInk2</small></figcaption></figure>
+          </div>
+        </div>
+        <div class="dx-carousel-nav">
+          <button type="button" class="dx-carousel-button" aria-label="Previous executions"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+          <button type="button" class="dx-carousel-button" aria-label="Next executions"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+        </div>
+        <p class="dx-note">The arm and hand replay the rollout’s wrist poses and finger joint targets, with no feedback from the real object.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ BibTeX -->
+  <section class="dx-section" aria-labelledby="bibtex-heading">
+    <div class="dx-text">
+      <h2 id="bibtex-heading" class="dx-label">BibTeX</h2>
+      <div class="dx-bibtex-box">
+        <pre class="dx-bibtex"><code id="bibtex-entry">@misc{zang2026toccata,
+  title={{Toccata}: Scaling Dexterous Hand--Object Tracking with Physics Simulation Gradients},
+  author={Tianhao Zang and Pengfei Zhou and Hanyu Zhou and Haidong Huang and Haoyuan Chen and Hexin Wang and Shixuan Chen and Chengtai Li and Wei Zhang},
+  year={2026}
+}</code></pre>
+        <button type="button" class="dx-copy" data-copy="bibtex-entry" aria-label="Copy BibTeX" title="Copy BibTeX">
+          <svg class="dx-copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+          <svg class="dx-copy-done" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        </button>
+        <span class="visually-hidden" role="status" data-copy-status></span>
+      </div>
+    </div>
+  </section>
+
+</article>
+</main>
+
+<footer class="dx-footer">
+  <span>Toccata · University of Maryland · National University of Singapore · InfRec · Eastern Institute of Technology, Ningbo</span>
+  <small>Human demonstrations from OakInk2 and HOT3D. <a href="https://mano.is.tue.mpg.de/">MANO (Romero et al., 2017)</a> courtesy of the Max Planck Institute for Intelligent Systems.</small>
+</footer>
+</div>
+
+<script src="assets/js/site.js" defer></script>
+</body>
+</html>
