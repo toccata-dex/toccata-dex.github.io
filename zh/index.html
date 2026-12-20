@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toccata：基于物理仿真梯度的规模化灵巧手–物体跟踪</title>
+<meta name="description" content="Toccata 通过物理仿真梯度学习单一的灵巧手–物体跟踪策略，梯度来自学习的世界模型（Toccata-WM）或可微仿真器（Toccata-Sim），所需计算量最多仅为强化学习的 1/28。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Toccata：基于物理仿真梯度的规模化灵巧手–物体跟踪">
+<meta property="og:description" content="通过物理仿真梯度学习的单一灵巧跟踪策略：计算量最多仅为强化学习的 1/28，微调速度提升 72 倍。">
+<meta name="theme-color" content="#ffffff">
+<link rel="alternate" hreflang="en" href="https://toccata-dex.github.io/">
+<link rel="alternate" hreflang="zh-CN" href="https://toccata-dex.github.io/zh/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b3a8c'/%3E%3Cpath d='M9 9h14v3.4h-5.2V24h-3.6V12.4H9z' fill='white'/%3E%3C/svg%3E">
+<link rel="preload" href="../assets/fonts/lato-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/lato-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/greatvibes-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/site.css?v=20261220d">
+</head>
+<body>
+
+<nav class="dx-localnav" aria-label="Toccata 页面导航">
+  <div class="dx-localnav-inner">
+    <a class="dx-localnav-name" href="#main">Toccata</a>
+    <ul class="dx-localnav-links">
+      <li><a href="#method">方法</a></li>
+      <li><a href="#results">结果</a></li>
+      <li><a href="#real-robot">真机</a></li>
+      <li><a href="../" lang="en" hreflang="en">English</a></li>
+    </ul>
+    <button type="button" class="dx-navpause" aria-label="暂停所有动画">
+      <svg class="dx-icon-pause" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M7 5h3.2v14H7zM13.8 5H17v14h-3.2z"/></svg>
+      <svg class="dx-icon-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+    </button>
+  </div>
+</nav>
+
+<div class="site-shell">
+<main id="main" tabindex="-1">
+<article class="dx-page">
+
+  <!-- ============================================================ title -->
+  <header class="dx-title">
+    <h1>Toccata</h1>
+    <p class="dx-subtitle">基于物理仿真梯度的规模化灵巧手–物体跟踪</p>
+    <p class="dx-authors">
+      <span class="dx-author-group">
+        <span class="dx-author">Tianhao Zang<sup>1*</sup></span>
+        <span class="dx-author">Pengfei Zhou<sup>2*</sup></span>
+        <span class="dx-author">Hanyu Zhou<sup>2</sup></span>
+        <span class="dx-author">Haidong Huang<sup>3</sup></span>
+        <span class="dx-author">Haoyuan Chen</span>
+      </span>
+      <span class="dx-author-group">
+        <span class="dx-author">Hexin Wang</span>
+        <span class="dx-author">Shixuan Chen</span>
+        <span class="dx-author">Chengtai Li</span>
+        <span class="dx-author">Wei Zhang</span>
+      </span>
+    </p>
+    <p class="dx-affiliation dx-affil-logos">
+      <span class="dx-affil"><sup>1</sup><img src="../assets/logos/umd.png?v=d" style="--w: 65px" width="65" height="64" alt="马里兰大学" title="马里兰大学"></span>
+      <span class="dx-affil"><sup>2</sup><img src="../assets/logos/nus.png?v=d" style="--w: 95px" width="95" height="44" alt="新加坡国立大学" title="新加坡国立大学"></span>
+      <span class="dx-affil"><sup>3</sup><img src="../assets/logos/cmu.png?v=d" style="--w: 107px" width="107" height="37" alt="卡内基梅隆大学" title="卡内基梅隆大学"></span>
+    </p>
+    <p class="dx-author-note">*同等贡献</p>
+    <ul class="dx-links" aria-label="项目链接">
+      <li><a class="dx-pill dx-pill-primary" href="#video">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+        概览视频</a></li>
+      <li><a class="project-chip" href="https://arxiv.org/abs/2612.06199" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
+        论文</a></li>
+      <li><span class="project-chip is-soon">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>
+        代码 <span class="project-chip-soon">· 即将发布</span></span></li>
+    </ul>
+  </header>
+
+  <!-- ============================================================ hero -->
+  <div class="dx-media dx-hero">
+    <div class="dx-teaser-hands" role="group" aria-label="预览视频">
+      <button type="button" aria-pressed="true"
+        data-src="../assets/media/hero_sim.mp4" data-poster="../assets/media/hero_sim.jpg"
+        data-label="同一个 Toccata-WM 策略在仿真中用 Wuji 灵巧手跟踪 OakInk2 参考轨迹的八段 rollout。"
+        data-note="同一个在全部 1,425 条训练轨迹上训练的 Toccata-WM 策略，在仿真中跟踪 OakInk2 参考轨迹。">仿真</button>
+      <button type="button" aria-pressed="false"
+        data-src="../assets/media/hero_real.mp4" data-poster="../assets/media/hero_real.jpg"
+        data-label="在装于 KUKA LBR iiwa 机械臂上的 Wuji Hand 1 上回放的八段 Toccata rollout。"
+        data-note="Toccata 的 rollout 在装于 KUKA LBR iiwa 上的 Wuji Hand 1 上开环回放，未经任何真机微调。">真机</button>
+    </div>
+    <div class="dx-clip" data-play-unit style="--clip-aspect: 1600 / 796">
+      <video muted playsinline loop preload="none" poster="../assets/media/hero_sim.jpg" width="1600" height="796"
+        aria-label="同一个 Toccata-WM 策略在仿真中用 Wuji 灵巧手跟踪 OakInk2 参考轨迹的八段 rollout。"
+        src="../assets/media/hero_sim.mp4"></video>
+    </div>
+    <p class="dx-note">同一个在全部 1,425 条训练轨迹上训练的 <span class="dx-nobr">Toccata-WM</span> 策略，在仿真中跟踪 OakInk2 参考轨迹。</p>
+  </div>
+
+  <!-- ============================================================ abstract -->
+  <section class="dx-section dx-abstract" aria-labelledby="abstract-heading">
+    <div class="dx-text" data-reveal>
+      <h2 id="abstract-heading" class="dx-label">摘要</h2>
+      <p class="dx-prose">从人类手物交互中学习机器人灵巧操作仍是一项核心挑战。基于物理的跟踪能让人类示范在物理上得以执行，但多数跟踪方法依赖强化学习，其计算量随数据量增长；而精确的仿真器梯度在接触处会消失或爆炸。我们提出 Toccata：一个通过物理仿真梯度学习的通用灵巧手–物体跟踪策略，梯度来自学习的世界模型（<span class="dx-nobr">Toccata-WM</span>）或可微仿真器（<span class="dx-nobr">Toccata-Sim</span>）。Rollout 从参考轨迹上的状态出发，因此手在触碰物体之前无需梯度；在接触过程中，学习的世界模型使梯度平滑，可微仿真器则裁剪梯度的极端值。我们还提出了按接触阶段分解的梯度诊断，以及在 1,944 条轨迹上的随机化动力学评测。实验表明，世界模型梯度在每个接触阶段都与仿真器梯度一致；两种变体都只用 PPO 一小部分的计算量就超过了 PPO 的成功率，其中 <span class="dx-nobr">Toccata-WM</span> 所需计算量最多仅为 1/28，微调速度提升 72 倍，且训练数据越多，零样本泛化越好。</p>
+    </div>
+  </section>
+
+  <!-- ============================================================ overview video -->
+  <section id="video" class="dx-section dx-media dx-overview" aria-labelledby="video-title" data-reveal="media">
+    <h2 id="video-title" class="dx-heading"><span class="dx-key">六分钟</span>了解 Toccata</h2>
+    <video controls playsinline preload="none" poster="../assets/media/toccata_overview.jpg?v=cmu2" width="1920" height="1080"
+      aria-label="Toccata 旁白概览视频：问题、方法，以及在仿真和真实灵巧手上的结果。">
+      <source src="../assets/media/toccata_overview.mp4?v=cmu2" type="video/mp4">
+    </video>
+    <p class="dx-note">带英文旁白的概览视频，介绍问题、方法与结果。请打开声音。</p>
+  </section>
+
+  <!-- ============================================================ problem -->
+  <section id="problem" class="dx-section" aria-labelledby="problem-heading">
+    <header class="dx-text" data-reveal>
+      <p class="dx-eyebrow" style="text-align:center">问题</p>
+      <h2 id="problem-heading" class="dx-heading">从人类示范到<span class="dx-key">物理可执行</span>的动作</h2>
+      <p class="dx-prose dx-prose-lead">人类示范重定向到机器人手上后，仍只是运动学轨迹：它忽略了力，手指会穿透物体，物体也会悬空漂浮。跟踪策略必须在物理仿真中复现这条参考轨迹，而仿真中的每一次接触都必须真实成立。</p>
+    </header>
+    <div class="dx-media" data-reveal="media">
+      <div class="dx-cols" style="--cols: 3" aria-hidden="true">
+        <span>人类示范</span><span>运动学重定向</span><span>Toccata 仿真结果</span>
+      </div>
+      <div class="dx-clip" data-play-unit style="--clip-aspect: 1592 / 1056">
+        <video muted playsinline loop preload="none" poster="../assets/media/compare.jpg" width="1592" height="1056" src="../assets/media/compare.mp4"
+          aria-label="两段 OakInk2 示范：录制的人手、重定向到 Wuji 灵巧手的参考轨迹，以及 Toccata-WM 在仿真中的 rollout。"></video>
+      </div>
+      <p class="dx-note">两条 OakInk2 轨迹。左：录制的人手；中：重定向到 Wuji 灵巧手的参考轨迹；右：<span class="dx-nobr">Toccata-WM</span> 在 MuJoCo 中的 rollout。</p>
+    </div>
+  </section>
+
+  <!-- ============================================================ method -->
+  <section id="method" class="dx-part" aria-labelledby="method-overview">
+    <header class="dx-part-head" data-reveal>
+      <p class="dx-eyebrow">方法</p>
+      <h2 id="method-overview" class="dx-heading">通过<span class="dx-key">物理仿真梯度</span>学习</h2>
+    </header>
+    <div class="dx-part-body">
+      <div class="dx-text" data-reveal>
+        <p class="dx-prose dx-prose-lead">Toccata 不从采样回报中估计策略梯度，而是将跟踪回报经由可微动力学反向传播：在 <span class="dx-nobr">Toccata-WM</span> 中是学习的世界模型，在 <span class="dx-nobr">Toccata-Sim</span> 中则是仿真器本身。</p>
+      </div>
+      <div class="dx-media dx-figure" data-reveal="media">
+        <img src="../assets/media/framework.png" width="2358" height="1099" loading="lazy"
+          alt="Toccata 训练流程：(1) 在仿真器中采集数据，(2) 拟合世界模型，(3) 通过世界模型改进策略（Toccata-WM），或 (4) 通过可微仿真器并结合逐样本裁剪与动作目标改进策略（Toccata-Sim）。">
+        <p class="dx-note">训练流程。<span class="dx-nobr">Toccata-WM</span> 依次执行 (1)&nbsp;→&nbsp;(2)&nbsp;→&nbsp;(3)，经由冻结的世界模型反向传播；<span class="dx-nobr">Toccata-Sim</span> 执行 (1)&nbsp;→&nbsp;(4)，经由可微仿真器反向传播。</p>
+      </div>
+    </div>
+
+    <section class="dx-screen" aria-labelledby="method-starts">
+      <h3 id="method-starts" class="dx-heading dx-heading-has-sub"><span class="dx-key">接触之前</span>没有梯度</h3>
+      <p class="dx-subheading">Rollout 从参考轨迹上已稳定的状态开始</p>
+      <div class="dx-media">
+        <div class="dx-clip" data-play-unit style="--clip-aspect: 1600 / 556">
+          <video muted playsinline loop preload="none" poster="../assets/media/starts.jpg" width="1600" height="556" src="../assets/media/starts.mp4"
+            aria-label="远离物体的手得到的梯度为零；因此 rollout 从参考轨迹上已稳定的状态开始。"></video>
+        </div>
+        <p class="dx-note">尚未接触物体的手得不到任何梯度。沿参考轨迹启动短 rollout，可使手指从第一步起就位于接触位置附近。</p>
+      </div>
+    </section>
+
+    <section class="dx-screen" aria-labelledby="method-wm">
+      <h3 id="method-wm" class="dx-heading dx-heading-has-sub"><span class="dx-nobr">Toccata-WM</span>：<span class="dx-key">平滑</span>的梯度</h3>
+      <p class="dx-subheading">以物体为条件的接触力旋量世界模型</p>
+      <div class="dx-media">
+        <div class="dx-clip" data-play-unit style="--clip-aspect: 1600 / 540">
+          <video muted playsinline loop preload="none" poster="../assets/media/wm.jpg" width="1600" height="540" src="../assets/media/wm.mp4"
+            aria-label="世界模型根据基点集形状编码预测物体所受的接触力旋量；其梯度在每个接触阶段都与平滑后的仿真器梯度一致。"></video>
+        </div>
+        <p class="dx-note">世界模型根据基点集（basis point set）形状编码预测物体所受的接触力旋量，重力与刚体运动则以解析方式积分。其梯度在每个接触阶段都与平滑后的仿真器梯度一致。</p>
+      </div>
+    </section>
+
+    <section class="dx-screen" aria-labelledby="method-sim">
+      <h3 id="method-sim" class="dx-heading dx-heading-has-sub"><span class="dx-nobr">Toccata-Sim</span>：<span class="dx-key">有界</span>的精确梯度</h3>
+      <p class="dx-subheading">逐样本裁剪与梯度改进的动作目标</p>
+      <div class="dx-media">
+        <div class="dx-clip" data-play-unit style="--clip-aspect: 1600 / 416">
+          <video muted playsinline loop preload="none" poster="../assets/media/sim.jpg" width="1600" height="416" src="../assets/media/sim.mp4"
+            aria-label="Toccata-Sim 以批内中位数为基准裁剪每个样本的动作梯度，并将策略回归到经梯度改进的动作目标上。"></video>
+        </div>
+        <p class="dx-note">穿过接触切换的精确梯度呈重尾分布。每个样本的动作梯度被裁剪到不超过批内梯度范数中位数的三倍，策略再回归到由裁剪后梯度改进的动作目标上。</p>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============================================================ results -->
+  <section id="results" class="dx-part" aria-labelledby="results-hard50">
+    <header class="dx-part-head" data-reveal>
+      <p class="dx-eyebrow">结果</p>
+      <h2 id="results-hard50" class="dx-heading">以<span class="dx-key">一小部分计算量</span>取得更高成功率</h2>
+    </header>
+    <div class="dx-part-body">
+      <div class="dx-text" data-reveal>
+        <p class="dx-prose dx-prose-lead">在 Hard-50（物体运动幅度最大的 50 条双手轨迹）上，<span class="dx-nobr">Toccata-WM</span> 的成功率最高；<span class="dx-nobr">Toccata-Sim</span> 超过 PPO，并以最低的计算量取得最低的物体误差。</p>
+      </div>
+      <div class="dx-media" data-reveal="media">
+        <div class="dx-clip" data-play-unit style="--clip-aspect: 1600 / 734">
+          <video muted playsinline loop preload="none" poster="../assets/media/hard50.jpg" width="1600" height="734" src="../assets/media/hard50.mp4"
+            aria-label="Hard-50 上的成功率与训练计算量：PPO 46.4%，DexMimic 43.0%，SuperMimic 11.9%，Toccata-WM 52.1%，Toccata-Sim 47.6%。"></video>
+        </div>
+        <p class="dx-note">Hard-50 上的成功率与训练计算量，所有方法均在单块 GPU 上训练。右：<span class="dx-nobr">Toccata-WM</span> 的 rollout。</p>
+      </div>
+    </div>
+
+    <section class="dx-screen" aria-labelledby="results-efficiency">
+      <h3 id="results-efficiency" class="dx-heading dx-heading-has-sub">计算量最多仅为 <span class="dx-key">1/28</span></h3>
+      <p class="dx-subheading">在未见轨迹上的微调速度提升 72 倍</p>
+      <div class="dx-media">
+        <div class="dx-clip" data-play-unit style="--clip-aspect: 1600 / 580">
+          <video muted playsinline loop preload="none" poster="../assets/media/efficiency.jpg" width="1600" height="580" src="../assets/media/efficiency.mp4"
+            aria-label="成功率随 GPU 小时的变化：在 20 条轨迹上训练时，Toccata-WM 达到 DexMimic 最终成功率所需的计算量仅为其 1/28，微调时仅为 1/72。"></video>
+        </div>
+        <p class="dx-note">在 20 条训练轨迹上训练（左）以及微调到 20 条未见轨迹（右）时，成功率随训练计算量的变化。箭头标出 <span class="dx-nobr">Toccata-WM</span> 首次达到 DexMimic 最终成功率的位置。</p>
+      </div>
+    </section>
+
+    <section class="dx-screen" aria-labelledby="results-objects">
+      <h3 id="results-objects" class="dx-heading">一个策略，<span class="dx-key">1,425 条轨迹</span></h3>
+      <div class="dx-media dx-carousel">
+        <div class="dx-carousel-frame">
+          <div class="dx-carousel-track" tabindex="0" role="region" aria-label="仿真 rollout，可横向滚动">
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="../assets/media/sim_hot3d_000010_909b92c32e.jpg" src="../assets/media/sim_hot3d_000010_909b92c32e.mp4" width="600" height="600" aria-label="Toccata-WM 操作汤罐的 rollout。"></video></div><figcaption>汤罐<small>HOT3D</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="../assets/media/sim_oakink2_O02_0010_00003_3c381319f3.jpg" src="../assets/media/sim_oakink2_O02_0010_00003_3c381319f3.mp4" width="600" height="600" aria-label="Toccata-WM 操作马克杯的 rollout。"></video></div><figcaption>马克杯<small>OakInk2</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="../assets/media/sim_hot3d_000027_0be52124a0.jpg" src="../assets/media/sim_hot3d_000027_0be52124a0.mp4" width="600" height="600" aria-label="Toccata-WM 操作玩具恐龙的 rollout。"></video></div><figcaption>玩具恐龙<small>HOT3D</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="../assets/media/sim_oakink2_O02_0011_00003_0cf82e627d.jpg" src="../assets/media/sim_oakink2_O02_0011_00003_0cf82e627d.mp4" width="600" height="600" aria-label="Toccata-WM 操作烧杯的 rollout。"></video></div><figcaption>烧杯<small>OakInk2</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="../assets/media/sim_hot3d_000015_a7ba86b8e5.jpg" src="../assets/media/sim_hot3d_000015_a7ba86b8e5.mp4" width="600" height="600" aria-label="Toccata-WM 操作沙拉酱瓶的 rollout。"></video></div><figcaption>沙拉酱瓶<small>HOT3D</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="../assets/media/sim_oakink2_O02_0044_00001_ed5d8de107.jpg" src="../assets/media/sim_oakink2_O02_0044_00001_ed5d8de107.mp4" width="600" height="600" aria-label="Toccata-WM 操作木盒的 rollout。"></video></div><figcaption>木盒<small>OakInk2</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="../assets/media/sim_hot3d_000024_a4a7e89645.jpg" src="../assets/media/sim_hot3d_000024_a4a7e89645.mp4" width="600" height="600" aria-label="Toccata-WM 操作手机的 rollout。"></video></div><figcaption>手机<small>HOT3D</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="../assets/media/sim_oakink2_S10021_40c0cc65a6.jpg" src="../assets/media/sim_oakink2_S10021_40c0cc65a6.mp4" width="600" height="600" aria-label="Toccata-WM 操作杯子的 rollout。"></video></div><figcaption>杯子<small>OakInk2</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="../assets/media/sim_hot3d_000016_d46b066329.jpg" src="../assets/media/sim_hot3d_000016_d46b066329.mp4" width="600" height="600" aria-label="Toccata-WM 操作水壶的 rollout。"></video></div><figcaption>水壶<small>HOT3D</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="../assets/media/sim_hot3d_000014_a299657aaf.jpg" src="../assets/media/sim_hot3d_000014_a299657aaf.mp4" width="600" height="600" aria-label="Toccata-WM 操作瓶子的 rollout。"></video></div><figcaption>瓶子<small>HOT3D</small></figcaption></figure>
+          </div>
+        </div>
+        <div class="dx-carousel-nav">
+          <button type="button" class="dx-carousel-button" aria-label="上一组"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+          <button type="button" class="dx-carousel-button" aria-label="下一组"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+        </div>
+        <p class="dx-note">同一个 <span class="dx-nobr">Toccata-WM</span> 策略在来自 OakInk2 与 HOT3D 的全部 1,425 条训练轨迹上训练，此处展示其中十条的跟踪结果。</p>
+      </div>
+    </section>
+
+    <section class="dx-screen" aria-labelledby="results-scale">
+      <h3 id="results-scale" class="dx-heading dx-heading-has-sub">零样本成功率<span class="dx-key">随数据增长</span></h3>
+      <p class="dx-subheading">在未见轨迹与未见物体上</p>
+      <div class="dx-media">
+        <div class="dx-clip" data-play-unit style="--clip-aspect: 1600 / 708">
+          <video muted playsinline loop preload="none" poster="../assets/media/wall.jpg" width="1600" height="708" src="../assets/media/wall.mp4"
+            aria-label="Toccata-WM 的一组 rollout，以及在未见轨迹（L2）与未见物体（L3）上的零样本成功率随训练轨迹从 20 条增加到 1,425 条而上升。"></video>
+        </div>
+        <p class="dx-note">随着训练轨迹从 20 条增加到 1,425 条，<span class="dx-nobr">Toccata-WM</span> 在训练物体的未见轨迹（L2）与 20 个留出物体（L3）上的零样本成功率稳步上升。</p>
+      </div>
+    </section>
+
+    <section class="dx-screen" aria-labelledby="results-hands">
+      <h3 id="results-hands" class="dx-heading">适用于<span class="dx-key">四种灵巧手</span></h3>
+      <div class="dx-media">
+        <div class="dx-clip" data-play-unit style="--clip-aspect: 1600 / 710">
+          <video muted playsinline loop preload="none" poster="../assets/media/hands.jpg" width="1600" height="710" src="../assets/media/hands.mp4"
+            aria-label="DexMimic、Toccata-WM 与 Toccata-Sim 在 Wuji、Inspire、Shadow 和 Allegro 灵巧手上的成功率。"></video>
+        </div>
+        <p class="dx-note">每种灵巧手各训练一个策略，在 19 条共同轨迹上评测。两种 Toccata 变体在每种灵巧手上都只用 DexMimic 一小部分的计算量就超过了它。</p>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============================================================ real robot -->
+  <section id="real-robot" class="dx-part dx-part-band" aria-labelledby="real-heading">
+    <header class="dx-part-head" data-reveal>
+      <p class="dx-eyebrow">真机</p>
+      <h2 id="real-heading" class="dx-heading">从仿真到<span class="dx-key">真实的 Wuji Hand&nbsp;1</span></h2>
+    </header>
+    <div class="dx-part-body">
+      <div class="dx-text" data-reveal>
+        <p class="dx-prose dx-prose-lead">Toccata 在随机化物理参数的仿真中计算得到 rollout，再将其开环回放到装于 7 自由度 KUKA LBR iiwa 机械臂上的 20 自由度 Wuji Hand&nbsp;1 上，未经任何真机微调。十条轨迹各执行三次：全部 30 次都完成了动作，且物体没有掉落。</p>
+      </div>
+      <div class="dx-media dx-carousel" data-reveal="media" style="margin-top: var(--dx-text-media)">
+        <div class="dx-carousel-frame">
+          <div class="dx-carousel-track" tabindex="0" role="region" aria-label="真机执行，可横向滚动">
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="../assets/media/real_t1_h22.jpg" src="../assets/media/real_t1_h22.mp4" width="600" height="600" aria-label="机器人手举起哑铃。"></video></div><figcaption>举起哑铃<small><span class="dx-nobr">Toccata-WM</span> · HOT3D</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="../assets/media/real_t2_h16.jpg" src="../assets/media/real_t2_h16.mp4" width="600" height="600" aria-label="机器人手倾斜花瓶。"></video></div><figcaption>倾斜花瓶<small><span class="dx-nobr">Toccata-WM</span> · HOT3D</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="../assets/media/real_t3_h10.jpg" src="../assets/media/real_t3_h10.mp4" width="600" height="600" aria-label="机器人手旋转汤罐。"></video></div><figcaption>旋转汤罐<small><span class="dx-nobr">Toccata-WM</span> · HOT3D</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="../assets/media/real_t4_h15.jpg" src="../assets/media/real_t4_h15.mp4" width="600" height="600" aria-label="机器人手放置沙拉酱瓶。"></video></div><figcaption>放置沙拉酱瓶<small><span class="dx-nobr">Toccata-Sim</span> · HOT3D</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="../assets/media/real_t5_h14.jpg" src="../assets/media/real_t5_h14.mp4" width="600" height="600" aria-label="机器人手转动烧烤酱瓶。"></video></div><figcaption>转动烧烤酱瓶<small><span class="dx-nobr">Toccata-Sim</span> · HOT3D</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="../assets/media/real_beaker_220b.jpg" src="../assets/media/real_beaker_220b.mp4" width="600" height="600" aria-label="机器人手拿起烧杯。"></video></div><figcaption>拿起烧杯<small><span class="dx-nobr">Toccata-Sim</span> · OakInk2</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="../assets/media/real_donut_76f3.jpg" src="../assets/media/real_donut_76f3.mp4" width="600" height="600" aria-label="机器人手拿起甜甜圈。"></video></div><figcaption>拿起甜甜圈<small><span class="dx-nobr">Toccata-Sim</span> · OakInk2</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="../assets/media/real_donut_e349.jpg" src="../assets/media/real_donut_e349.mp4" width="600" height="600" aria-label="机器人手将甜甜圈翻转立起。"></video></div><figcaption>立起甜甜圈<small><span class="dx-nobr">Toccata-Sim</span> · OakInk2</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="../assets/media/real_lamp_0547r25.jpg" src="../assets/media/real_lamp_0547r25.mp4" width="600" height="600" aria-label="机器人手从支架上提起台灯。"></video></div><figcaption>提起台灯<small><span class="dx-nobr">Toccata-Sim</span> · OakInk2</small></figcaption></figure>
+            <figure class="dx-carousel-item"><div class="dx-clip" data-play-unit style="--clip-aspect: 1 / 1"><video muted playsinline loop preload="none" poster="../assets/media/real_L1_a8cb.jpg" src="../assets/media/real_L1_a8cb.mp4" width="600" height="600" aria-label="机器人手从桌上拿起盒子并翻转。"></video></div><figcaption>拿起并翻转盒子<small><span class="dx-nobr">Toccata-Sim</span> · OakInk2</small></figcaption></figure>
+          </div>
+        </div>
+        <div class="dx-carousel-nav">
+          <button type="button" class="dx-carousel-button" aria-label="上一组"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+          <button type="button" class="dx-carousel-button" aria-label="下一组"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+        </div>
+        <p class="dx-note">机械臂与灵巧手回放 rollout 中的腕部位姿和手指关节目标，不使用来自真实物体的任何反馈。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ BibTeX -->
+  <section class="dx-section" aria-labelledby="bibtex-heading">
+    <div class="dx-text">
+      <h2 id="bibtex-heading" class="dx-label">BibTeX</h2>
+      <div class="dx-bibtex-box">
+        <pre class="dx-bibtex"><code id="bibtex-entry">@misc{zang2026toccata,
+  title={{Toccata}: Scaling Dexterous Hand--Object Tracking with Physics Simulation Gradients},
+  author={Tianhao Zang and Pengfei Zhou and Hanyu Zhou and Haidong Huang and Haoyuan Chen and Hexin Wang and Shixuan Chen and Chengtai Li and Wei Zhang},
+  year={2026},
+  eprint={2612.06199},
+  archivePrefix={arXiv},
+  primaryClass={cs.RO},
+  url={https://arxiv.org/abs/2612.06199}
+}</code></pre>
+        <button type="button" class="dx-copy" data-copy="bibtex-entry" aria-label="复制 BibTeX" title="复制 BibTeX">
+          <svg class="dx-copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+          <svg class="dx-copy-done" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        </button>
+        <span class="visually-hidden" role="status" data-copy-status></span>
+      </div>
+    </div>
+  </section>
+
+</article>
+</main>
+
+<footer class="dx-footer">
+  <span>Toccata · 马里兰大学 · 新加坡国立大学 · 卡内基梅隆大学</span>
+  <small>人类示范数据来自 OakInk2 与 HOT3D。<a href="https://mano.is.tue.mpg.de/">MANO（Romero 等，2017）</a>由马克斯·普朗克智能系统研究所提供。</small>
+</footer>
+</div>
+
+<script src="../assets/js/site.js?v=20261220d" defer></script>
+</body>
+</html>

@@ -1,6 +1,9 @@
 // Toccata project page: autoplay clips in view, pause-all, hero toggle, carousels, section highlighting, reveal, BibTeX copy.
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const zh = document.documentElement.lang.startsWith('zh');
+  const T = zh ? { play: '播放所有动画', pause: '暂停所有动画', copied: '已复制 BibTeX' }
+             : { play: 'Play all motion', pause: 'Pause all motion', copied: 'BibTeX copied' };
   const pauseBtn = document.querySelector('.dx-navpause');
   let paused = reduce;
 
@@ -25,7 +28,7 @@
   const setPaused = (p) => {
     paused = p;
     pauseBtn.toggleAttribute('data-paused', p);
-    pauseBtn.setAttribute('aria-label', p ? 'Play all motion' : 'Pause all motion');
+    pauseBtn.setAttribute('aria-label', p ? T.play : T.pause);
     units.forEach(sync);
     if (p) document.querySelectorAll('video[controls]').forEach((v) => v.pause());
   };
@@ -90,7 +93,7 @@
   });
 
   // ---------------------------------------------------------------- section highlighting in the local nav
-  const links = [...document.querySelectorAll('.dx-localnav-links a')];
+  const links = [...document.querySelectorAll('.dx-localnav-links a[href^="#"]')];   // the language link is not a section
   const parts = links.map((a) => document.querySelector(a.getAttribute('href')));
   const mark = () => {
     const y = innerHeight * 0.35;
@@ -121,7 +124,7 @@
     }
     b.setAttribute('data-copied', '');
     const st = b.parentElement.querySelector('[data-copy-status]');
-    if (st) st.textContent = 'BibTeX copied';
+    if (st) st.textContent = T.copied;
     setTimeout(() => { b.removeAttribute('data-copied'); if (st) st.textContent = ''; }, 1600);
   }));
 })();

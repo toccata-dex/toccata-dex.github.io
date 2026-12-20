@@ -25,7 +25,7 @@
   --dx-line: #d2d6d5;
   --dx-track: #eef0f0;
   --dx-ease: cubic-bezier(.22, .61, .36, 1);
-  --dx-sans: "Lato", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --dx-sans: "Lato", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif;
   --dx-measure: 800px;
   --dx-media: 800px;
   --dx-gap: 112px;
@@ -55,9 +55,13 @@ h1, h2, h3, p, figure { margin: 0; }
 .dx-localnav-inner { display: flex; align-items: center; gap: 24px; max-width: calc(var(--dx-media) + 64px); height: 100%; margin-inline: auto; padding-inline: 32px; }
 .dx-localnav-name { margin-right: auto; color: var(--dx-ink); font: 400 30px/1 "Great Vibes", cursive; letter-spacing: 0; text-decoration: none; }
 .dx-localnav-links { display: flex; gap: 24px; margin: 0; padding: 0; list-style: none; }
-.dx-localnav-links a { display: block; padding: 6px 0 4px; border-bottom: 2px solid transparent; color: var(--dx-fg-2); font: 400 14px/1.2 var(--dx-sans); text-decoration: none; transition: color .15s var(--dx-ease), border-color .25s var(--dx-ease); }
+.dx-localnav-links a { display: block; padding: 6px 0 4px; border-bottom: 2px solid transparent; color: var(--dx-fg-2); font: 400 14px/1.2 var(--dx-sans); text-decoration: none; white-space: nowrap; transition: color .15s var(--dx-ease), border-color .25s var(--dx-ease); }
 .dx-localnav-links a:hover { color: var(--dx-fg); }
 .dx-localnav-links a[aria-current=true] { border-bottom-color: var(--dx-accent); color: var(--dx-fg); }
+/* Chinese page: Latin runs stay in Lato, Han characters fall back to PingFang / Noto Sans CJK */
+:lang(zh) .dx-prose { line-height: 1.8; letter-spacing: .01em; }
+:lang(zh) .dx-heading { letter-spacing: 0; }
+:lang(zh) .dx-note { line-height: 1.6; }
 .dx-navpause { display: grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border: 1px solid var(--dx-line); border-radius: 50%; background: #fff; color: var(--dx-fg); cursor: pointer; transition: border-color .15s var(--dx-ease); }
 .dx-navpause:hover { border-color: var(--dx-fg-2); }
 .dx-navpause svg { fill: currentColor; }
@@ -66,6 +70,9 @@ h1, h2, h3, p, figure { margin: 0; }
 @media (max-width: 767px) { .dx-localnav-inner { padding-inline: 20px; } }
 @media (max-width: 719px) { .dx-localnav-inner, .dx-localnav-links { gap: 14px; } }
 @media (max-width: 359px) { .dx-localnav-inner, .dx-localnav-links { gap: 10px; } }
+/* phones: four nav links (with the language link) plus the pause button must fit on one line */
+@media (max-width: 419px) { .dx-localnav-inner { padding-inline: 14px; } .dx-localnav-inner, .dx-localnav-links { gap: 10px; } .dx-localnav-name { font-size: 25px; } .dx-localnav-links a { font-size: 13px; } }
+@media (max-width: 349px) { .dx-localnav-inner, .dx-localnav-links { gap: 7px; } .dx-localnav-name { font-size: 22px; } .dx-localnav-links a { font-size: 12px; } }
 
 /* ------------------------------------------------------------------ shell */
 .site-shell { width: 100%; max-width: calc(var(--dx-media) + 80px); margin: 0 auto; padding: 0 20px 20px; }
