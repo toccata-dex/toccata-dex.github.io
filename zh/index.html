@@ -106,7 +106,7 @@
   <section class="dx-section dx-abstract" aria-labelledby="abstract-heading">
     <div class="dx-text" data-reveal>
       <h2 id="abstract-heading" class="dx-label">摘要</h2>
-      <p class="dx-prose">从人类手物交互中学习机器人灵巧操作仍是一项核心挑战。基于物理的跟踪能让人类示范在物理上得以执行，但多数跟踪方法依赖强化学习，其计算量随数据量增长；而精确的仿真器梯度在接触处会消失或爆炸。我们提出 Toccata：一个通过物理仿真梯度学习的通用灵巧手–物体跟踪策略，梯度来自学习的世界模型（<span class="dx-nobr">Toccata-WM</span>）或可微仿真器（<span class="dx-nobr">Toccata-Sim</span>）。Rollout 从参考轨迹上的状态出发，因此手在触碰物体之前无需梯度；在接触过程中，学习的世界模型使梯度平滑，逐样本裁剪则限制精确仿真器梯度的极端值。我们还提出了按接触阶段分解的梯度诊断，以及在 1,944 条轨迹上的随机化动力学评测。实验表明，世界模型梯度在每个接触阶段都与仿真器梯度一致；两种变体都只用 PPO 一小部分的计算量就超过了 PPO 的成功率，其中 <span class="dx-nobr">Toccata-WM</span> 所需计算量最多仅为 1/28，微调速度提升 72 倍，且训练数据越多，零样本泛化越好。</p>
+      <p class="dx-prose">从人类手物交互中学习机器人灵巧操作仍是一项核心挑战。基于物理的跟踪能让人类示范在物理上得以执行，但多数跟踪方法依赖强化学习，其计算量随数据量增长；而精确的仿真器梯度在接触处会消失或爆炸。我们提出 Toccata：一个通过物理仿真梯度学习的通用灵巧手–物体跟踪策略，梯度来自学习的世界模型（<span class="dx-nobr">Toccata-WM</span>）或可微仿真器（<span class="dx-nobr">Toccata-Sim</span>）。Rollout 从参考轨迹上的状态出发，因此手在触碰物体之前无需梯度；在接触过程中，学习的世界模型使梯度平滑，可微仿真器则裁剪梯度的极端值。我们还提出了按接触阶段分解的梯度诊断，以及在 1,944 条轨迹上的随机化动力学评测。实验表明，世界模型梯度在每个接触阶段都与仿真器梯度一致；两种变体都只用 PPO 一小部分的计算量就超过了 PPO 的成功率，其中 <span class="dx-nobr">Toccata-WM</span> 所需计算量最多仅为 1/28，微调速度提升 72 倍，且训练数据越多，零样本泛化越好。</p>
     </div>
   </section>
 
@@ -188,7 +188,7 @@
           <video muted playsinline loop preload="none" poster="../assets/media/sim.jpg" width="1600" height="416" src="../assets/media/sim.mp4"
             aria-label="Toccata-Sim 以批内中位数为基准裁剪每个样本的动作梯度，并将策略回归到经梯度改进的动作目标上。"></video>
         </div>
-        <p class="dx-note">穿过接触切换的精确梯度呈重尾分布。每个样本的动作梯度被裁剪到不超过批内梯度范数中位数的三倍，策略再回归到由裁剪后梯度改进的动作目标上。这一策略更新方法来自 <a href="https://arxiv.org/abs/2610.41654" target="_blank" rel="noopener">∇Mimic</a>（Lu 和 Chen），梯度由修改版 <a href="https://arxiv.org/abs/2612.14423" target="_blank" rel="noopener">NablaEngine</a>（Lu 等）计算。</p>
+        <p class="dx-note">穿过接触切换的精确梯度呈重尾分布。每个样本的动作梯度被裁剪到不超过批内梯度范数中位数的三倍，策略再回归到由裁剪后梯度改进的动作目标上。</p>
       </div>
     </section>
   </section>
